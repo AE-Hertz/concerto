@@ -17,6 +17,7 @@
 const fs = require('fs');
 const path = require('path');
 const { DecoratorManager } = require('../src/decoratormanager');
+const { IllegalModelException } = require('../src/introspect/illegalmodelexception');
 const { ModelManager } = require('../src/modelmanager');
 const VocabularyManager = require('@accordproject/concerto-vocabulary').VocabularyManager;
 const Printer = require('@accordproject/concerto-cto').Printer;
@@ -623,6 +624,39 @@ describe('DecoratorManager', () => {
                 DecoratorManager.decorateModels( testModelManager, JSON.parse(dcs),
                     {validate: true, disableMetamodelValidation: true});
             }).to.throw('Duplicate decorator Hide');
+        });
+
+        it('should throw IllegalModelException with location when appending a duplicate decorator on an AST with location nodes', async function() {
+            const testModelManager = new ModelManager({ skipLocationNodes: false });
+            testModelManager.addCTOModel('namespace org.acme@1.0.0\n@Foo\nconcept A { o String x }', 'a.cto');
+            const dcs = {
+                $class: 'org.accordproject.decoratorcommands@0.4.0.DecoratorCommandSet',
+                name: 'test',
+                version: '1.0.0',
+                commands: [{
+                    $class: 'org.accordproject.decoratorcommands@0.4.0.Command',
+                    type: 'APPEND',
+                    target: {
+                        $class: 'org.accordproject.decoratorcommands@0.4.0.CommandTarget',
+                        namespace: 'org.acme@1.0.0',
+                        declaration: 'A',
+                    },
+                    decorator: {
+                        $class: 'concerto.metamodel@1.0.0.Decorator',
+                        name: 'Foo',
+                    },
+                }],
+            };
+
+            let caught;
+            try {
+                DecoratorManager.decorateModels(testModelManager, dcs);
+            } catch (err) {
+                caught = err;
+            }
+            chai.expect(caught).to.be.an.instanceOf(IllegalModelException);
+            chai.expect(caught.message).to.include('Duplicate decorator Foo');
+            chai.expect(caught.getFileLocation()).to.have.nested.property('start.line');
         });
 
         it('should not decorate declarations when command target has no targeting fields', async function() {
