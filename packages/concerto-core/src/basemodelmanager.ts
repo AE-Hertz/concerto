@@ -787,12 +787,14 @@ class BaseModelManager {
      */
     derivesFrom(fqt1, fqt2) {
         // Check to see if this is an exact instance of the specified type.
-        let typeDeclaration = this.getType(fqt1);
+        let typeDeclaration: Declaration | null = this.getType(fqt1);
         while (typeDeclaration) {
             if (typeDeclaration.getFullyQualifiedName() === fqt2) {
                 return true;
             }
-            typeDeclaration = typeDeclaration.getSuperTypeDeclaration();
+            typeDeclaration = typeof (typeDeclaration as ClassDeclaration).getSuperTypeDeclaration === 'function'
+                ? (typeDeclaration as ClassDeclaration).getSuperTypeDeclaration()
+                : null;
         }
         return false;
     }
@@ -809,6 +811,10 @@ class BaseModelManager {
             typeDeclaration = this.getType(baseFqn);
         } catch (e) {
             return []; // Empty array if baseFqn is not in the model
+        }
+
+        if (typeof typeDeclaration.getAssignableClassDeclarations !== 'function') {
+            return [];
         }
 
         const assignable = typeDeclaration.getAssignableClassDeclarations();
@@ -829,7 +835,9 @@ class BaseModelManager {
             return false;
         }
 
-        if (typeDeclaration.isAbstract()) {
+        // Only ClassDeclarations (and subclasses) can be concrete assignable types;
+        // MapDeclaration has no isAbstract() and ScalarDeclaration.isAbstract() is true.
+        if (typeof typeDeclaration.isAbstract !== 'function' || typeDeclaration.isAbstract()) {
             return false;
         }
 

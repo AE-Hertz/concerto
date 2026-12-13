@@ -1206,6 +1206,19 @@ concept Bar {
             const result = modelManager.derivesFrom('org.accordproject.test@1.0.0.Person', 'concerto@1.0.0.Concept');
             result.should.be.true;
         });
+
+        it('should handle MapDeclaration and ScalarDeclaration without throwing', () => {
+            modelManager.addCTOModel(`namespace org.acme.types@1.0.0
+scalar Email extends String
+map Dict {
+  o String
+  o Integer
+}`, 'types.cto');
+            modelManager.derivesFrom('org.acme.types@1.0.0.Dict', 'org.acme.types@1.0.0.Dict').should.be.true;
+            modelManager.derivesFrom('org.acme.types@1.0.0.Dict', 'concerto@1.0.0.Concept').should.be.false;
+            modelManager.derivesFrom('org.acme.types@1.0.0.Email', 'org.acme.types@1.0.0.Email').should.be.true;
+            modelManager.derivesFrom('org.acme.types@1.0.0.Email', 'concerto@1.0.0.Concept').should.be.false;
+        });
     });
 
     describe('#getAssignableConcreteTypes', () => {
@@ -1228,6 +1241,17 @@ concept Bar {
             modelManager.addCTOModel(concertoModel);
             const result = modelManager.getAssignableConcreteTypes('org.accordproject.test@1.0.0.DoesNotExist');
             result.length.should.equal(0);
+        });
+
+        it('should return empty array for MapDeclaration and ScalarDeclaration', () => {
+            modelManager.addCTOModel(`namespace org.acme.types@1.0.0
+scalar Email extends String
+map Dict {
+  o String
+  o Integer
+}`, 'types.cto');
+            modelManager.getAssignableConcreteTypes('org.acme.types@1.0.0.Dict').should.deep.equal([]);
+            modelManager.getAssignableConcreteTypes('org.acme.types@1.0.0.Email').should.deep.equal([]);
         });
 
     });
@@ -1262,6 +1286,18 @@ concept Bar {
             modelManager.addCTOModel(concertoModel);
             const result = modelManager.isAssignableTo('org.accordproject.test@1.0.0.DoesNotExist', 'org.accordproject.test@1.0.0.Person');
             result.should.be.false;
+        });
+
+        it('should return false for MapDeclaration and ScalarDeclaration', () => {
+            modelManager.addCTOModel(`namespace org.acme.types@1.0.0
+scalar Email extends String
+map Dict {
+  o String
+  o Integer
+}`, 'types.cto');
+            modelManager.isAssignableTo('org.acme.types@1.0.0.Dict', 'org.acme.types@1.0.0.Dict').should.be.false;
+            modelManager.isAssignableTo('org.acme.types@1.0.0.Dict', 'concerto@1.0.0.Concept').should.be.false;
+            modelManager.isAssignableTo('org.acme.types@1.0.0.Email', 'org.acme.types@1.0.0.Email').should.be.false;
         });
     });
 
